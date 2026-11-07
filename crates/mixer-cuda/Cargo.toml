@@ -2,6 +2,7 @@
 name = "mixer-cuda"
 version.workspace = true
 edition.workspace = true
+build = "build.rs"
 
 [dependencies]
 mixer-core = { path = "../mixer-core" }
