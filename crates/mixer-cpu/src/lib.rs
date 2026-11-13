@@ -1,5 +1,14 @@
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
+use mixer_core::{AudioBufferView, AudioBufferViewMut, MixError, MixStatistics, Mixer};
+struct MixerCpu {}
+
+impl Mixer for MixerCpu {
+    fn mix(
+        &mut self,
+        inputs: &[AudioBufferView],
+        output: &mut AudioBufferViewMut,
+    ) -> Result<Option<MixStatistics>, MixError> {
+        todo!()
+    }
 }
 
 #[cfg(test)]
@@ -7,8 +16,5 @@ mod tests {
     use super::*;
 
     #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
-    }
+    fn it_works() {}
 }
