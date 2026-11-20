@@ -1,7 +1,8 @@
+#[derive(Debug, Clone, PartialEq)]
 pub struct MixStatistics {
     pub channels: Vec<ChannelStatistics>,
 }
-
+#[derive(Debug, Clone, PartialEq)]
 pub struct ChannelStatistics {
     pub min: f32,
     pub max: f32,

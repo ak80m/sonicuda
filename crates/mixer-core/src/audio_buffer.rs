@@ -62,6 +62,22 @@ impl AudioBuffer {
             samples: &mut self.samples,
         }
     }
+
+    pub fn channels(&self) -> Option<Vec<&[f32]>> {
+        split_cannels(
+            &self.samples,
+            self.metadata.frame_count().get(),
+            self.metadata.channel_layout().channel_count(),
+        )
+    }
+
+    pub fn channels_mut(&mut self) -> Option<Vec<&mut [f32]>> {
+        split_cannels_mut(
+            &mut self.samples,
+            self.metadata.frame_count().get(),
+            self.metadata.channel_layout().channel_count(),
+        )
+    }
 }
 
 impl<'a> AudioBufferView<'a> {
@@ -72,6 +88,14 @@ impl<'a> AudioBufferView<'a> {
     pub fn channel(&self, index: usize) -> Option<&[f32]> {
         let (start, end) = channel_bounds(self.metadata, self.samples, index)?;
         Some(&self.samples[start..end])
+    }
+
+    pub fn channels(&self) -> Option<Vec<&[f32]>> {
+        split_cannels(
+            self.samples,
+            self.metadata.frame_count().get(),
+            self.metadata.channel_layout().channel_count(),
+        )
     }
 }
 
@@ -89,6 +113,22 @@ impl<'a> AudioBufferViewMut<'a> {
         let (start, end) = channel_bounds(self.metadata, self.samples, index)?;
         Some(&mut self.samples[start..end])
     }
+
+    pub fn channels(&self) -> Option<Vec<&[f32]>> {
+        split_cannels(
+            self.samples,
+            self.metadata.frame_count().get(),
+            self.metadata.channel_layout().channel_count(),
+        )
+    }
+
+    pub fn channels_mut(&mut self) -> Option<Vec<&mut [f32]>> {
+        split_cannels_mut(
+            self.samples,
+            self.metadata.frame_count().get(),
+            self.metadata.channel_layout().channel_count(),
+        )
+    }
 }
 
 fn channel_bounds(
@@ -105,6 +145,34 @@ fn channel_bounds(
         Some((start, end))
     } else {
         None
+    }
+}
+
+fn split_cannels(samples: &[f32], frame_count: usize, channel_count: usize) -> Option<Vec<&[f32]>> {
+    if frame_count == 0 || samples.len() / frame_count != channel_count {
+        None
+    } else {
+        let mut slices: Vec<&[f32]> = Vec::with_capacity(channel_count);
+        for chunk in samples.chunks_exact(frame_count) {
+            slices.push(chunk);
+        }
+        Some(slices)
+    }
+}
+
+fn split_cannels_mut(
+    samples: &mut [f32],
+    frame_count: usize,
+    channel_count: usize,
+) -> Option<Vec<&mut [f32]>> {
+    if frame_count == 0 || samples.len() / frame_count != channel_count {
+        None
+    } else {
+        let mut slices: Vec<&mut [f32]> = Vec::with_capacity(channel_count);
+        for chunk in samples.chunks_exact_mut(frame_count) {
+            slices.push(chunk);
+        }
+        Some(slices)
     }
 }
 
@@ -158,7 +226,7 @@ mod tests {
         )
         .unwrap();
 
-        let from_samples = AudioBuffer::from_samples(
+        let mut from_samples = AudioBuffer::from_samples(
             AudioBufferMetadata::new(
                 SampleRate::new(48_000).unwrap(),
                 FrameCount::new(1),
@@ -170,6 +238,12 @@ mod tests {
         .unwrap();
         assert_eq!(from_samples.channel(0).unwrap()[0], 0.5);
         assert_eq!(from_samples.channel(1).unwrap()[0], -0.5);
+
+        {
+            let channels = from_samples.channels_mut().unwrap();
+            assert_eq!(channels[0], [0.5]);
+            assert_eq!(channels[1], [-0.5]);
+        }
 
         let mut audio_buffer = AudioBuffer::new(metadata.clone());
 
