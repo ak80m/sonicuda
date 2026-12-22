@@ -4,7 +4,7 @@ members = [
     "crates/mixer-core",
     "crates/mixer-cpu",
     "crates/mixer-cuda",
-    "crates/mixer-app",
+    "crates/mixer-app", "tests/integration-tests",
 ]
 
 [workspace.package]

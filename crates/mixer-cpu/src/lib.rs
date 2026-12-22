@@ -2,7 +2,7 @@ use mixer_core::{
     AudioBufferView, AudioBufferViewMut, ChannelMismatchError, ChannelStatistics, MixError,
     MixStatistics, Mixer,
 };
-struct MixerCpu {}
+pub struct MixerCpu {}
 
 impl MixerCpu {
     pub fn new() -> Self {
@@ -101,98 +101,5 @@ impl Mixer for MixerCpu {
         let channels_stats = channels_stats.into_iter().collect::<Option<Vec<_>>>();
         let mix_stats = channels_stats.map(|channels| MixStatistics { channels });
         Ok(mix_stats)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use std::{assert_eq, vec};
-
-    use mixer_core::{
-        AudioBuffer, AudioBufferMetadata, ChannelLayoutBuilder, ChannelStatistics, FrameCount,
-        SampleRate,
-    };
-
-    use super::*;
-
-    #[test]
-    fn test_none() {
-        let mut m = MixerCpu::new();
-        let mut dst = AudioBuffer::from_samples(
-            AudioBufferMetadata::new(
-                SampleRate::new(44100).unwrap(),
-                FrameCount::new(0),
-                ChannelLayoutBuilder::mono().build().unwrap(),
-            )
-            .unwrap(),
-            Vec::new(),
-        )
-        .unwrap();
-        let res = m.mix(&[], &mut dst.view_mut()).unwrap();
-        assert_eq!(res, None);
-    }
-
-    #[test]
-    fn test_empty() {
-        let mut m = MixerCpu::new();
-        let src = AudioBuffer::from_samples(
-            AudioBufferMetadata::new(
-                SampleRate::new(44100).unwrap(),
-                FrameCount::new(0),
-                ChannelLayoutBuilder::mono().build().unwrap(),
-            )
-            .unwrap(),
-            Vec::new(),
-        )
-        .unwrap();
-        let mut dst = AudioBuffer::from_samples(
-            AudioBufferMetadata::new(
-                SampleRate::new(44100).unwrap(),
-                FrameCount::new(0),
-                ChannelLayoutBuilder::mono().build().unwrap(),
-            )
-            .unwrap(),
-            Vec::new(),
-        )
-        .unwrap();
-        let res = m.mix(&[src.view()], &mut dst.view_mut()).unwrap();
-        assert_eq!(res, None);
-    }
-
-    #[test]
-    fn test_mono() {
-        let mut m = MixerCpu::new();
-        let src = AudioBuffer::from_samples(
-            AudioBufferMetadata::new(
-                SampleRate::new(44100).unwrap(),
-                FrameCount::new(3),
-                ChannelLayoutBuilder::mono().build().unwrap(),
-            )
-            .unwrap(),
-            vec![-2.0, 1.0, 3.0],
-        )
-        .unwrap();
-        let mut dst = AudioBuffer::from_samples(
-            AudioBufferMetadata::new(
-                SampleRate::new(44100).unwrap(),
-                FrameCount::new(3),
-                ChannelLayoutBuilder::mono().build().unwrap(),
-            )
-            .unwrap(),
-            vec![0.0; 3],
-        )
-        .unwrap();
-        let res = m.mix(&[src.view()], &mut dst.view_mut()).unwrap().unwrap();
-        assert_eq!(
-            res,
-            MixStatistics {
-                channels: vec![ChannelStatistics {
-                    min: -2.0,
-                    max: 3.0,
-                    mean_square: 14.0 / 3.0,
-                    sample_count: 3
-                }]
-            }
-        );
     }
 }
